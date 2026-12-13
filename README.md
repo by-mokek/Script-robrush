@@ -1,2 +1,0 @@
-# Script-robrush
-Привет
