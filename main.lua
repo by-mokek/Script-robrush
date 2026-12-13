@@ -1,7 +1,6 @@
-
 --[[
-    by mokek | Mobile Edition 0.1
-    Roblox Studio - Own Game
+    by mokek | Delta Android Edition 0.2
+    Mobile Lua Interface
 ]]
 
 local Players = game:GetService("Players")
