@@ -1,150 +1,138 @@
-
---[[
-    by mokek | Delta Android Edition 0.3
-    Mobile Interface Prototype
-]]
-
 local Players = game:GetService("Players")
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Camera = workspace.CurrentCamera
+local LP = Players.LocalPlayer
 
--- Remove previous version
-local old = playerGui:FindFirstChild("ByMokek")
-if old then old:Destroy() end
+local Config = {
+    Aimbot = false,
+    ESP = false,
+    TeamCheck = true,
+    WallCheck = true,
+    FOV = 120,
+    Smoothness = 0.2,
+    TargetPart = "Head",
+    AimKey = Enum.KeyCode.E, -- клавиша для ПК
+    MobileAim = false,       -- для телефона
+}
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "ByMokek"
-gui.ResetOnSpawn = false
-gui.Parent = playerGui
+-- ===== ТВОЁ МЕНЮ =====
+local GUI = Instance.new("ScreenGui")
+GUI.Name = "MyMenu"
+GUI.ResetOnSpawn = false
+GUI.Parent = LP:WaitForChild("PlayerGui")
 
-local main = Instance.new("Frame")
-main.Size = UDim2.fromOffset(290, 350)
-main.Position = UDim2.new(0, 20, 0.25, 0)
-main.BackgroundColor3 = Color3.fromRGB(13, 13, 16)
-main.BorderSizePixel = 0
-main.Active = true
-main.Draggable = true
-main.Parent = gui
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(260, 300)
+Main.Position = UDim2.new(0.5, -130, 0.5, -150)
+Main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Main.Active = true
+Main.Parent = GUI
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 8)
 
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
-
-local border = Instance.new("UIStroke")
-border.Color = Color3.fromRGB(210, 40, 55)
-border.Thickness = 1.5
-border.Parent = main
-
--- Header
-local header = Instance.new("TextLabel")
-header.Size = UDim2.new(1, 0, 0, 55)
-header.BackgroundColor3 = Color3.fromRGB(25, 17, 20)
-header.Text = "by mokek"
-header.TextColor3 = Color3.fromRGB(240, 50, 65)
-header.Font = Enum.Font.GothamBold
-header.TextSize = 24
-header.Parent = main
-
-Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
-
-local subtitle = Instance.new("TextLabel")
-subtitle.Position = UDim2.fromOffset(0, 57)
-subtitle.Size = UDim2.new(1, 0, 0, 22)
-subtitle.BackgroundTransparency = 1
-subtitle.Text = "DELTA MOBILE | VERSION 0.3"
-subtitle.TextColor3 = Color3.fromRGB(150, 150, 160)
-subtitle.Font = Enum.Font.Gotham
-subtitle.TextSize = 11
-subtitle.Parent = main
-
-local content = Instance.new("Frame")
-content.Position = UDim2.fromOffset(12, 88)
-content.Size = UDim2.new(1, -24, 1, -100)
-content.BackgroundTransparency = 1
-content.Parent = main
-
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 9)
-layout.Parent = content
-
-local function createButton(text, callback)
-    local button = Instance.new("TextButton")
-    button.Size = UDim2.new(1, 0, 0, 43)
-    button.BackgroundColor3 = Color3.fromRGB(35, 27, 31)
-    button.TextColor3 = Color3.fromRGB(240, 240, 240)
-    button.Font = Enum.Font.GothamMedium
-    button.TextSize = 14
-    button.Text = text
-    button.Parent = content
-
-    Instance.new("UICorner", button).CornerRadius =
-        UDim.new(0, 7)
-
-    button.Activated:Connect(callback)
-    return button
+-- Кнопка-переключатель (добавь свои по аналогии)
+local function toggleButton(text, key)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -20, 0, 35)
+    btn.Position = UDim2.fromOffset(10, 50 + (#Main:GetChildren() * 40))
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    btn.Text = text .. ": OFF"
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Parent = Main
+    btn.Activated:Connect(function()
+        Config[key] = not Config[key]
+        btn.Text = text .. ": " .. (Config[key] and "ON" or "OFF")
+        btn.BackgroundColor3 = Config[key] and Color3.fromRGB(180, 30, 40) or Color3.fromRGB(45, 45, 45)
+    end)
 end
 
--- Settings
-local aimEnabled = false
-local espEnabled = false
-local fov = 140
-local smoothness = 0.15
+toggleButton("Aimbot", "Aimbot")
+toggleButton("ESP", "ESP")
 
--- Reopen button is created before callbacks
-local reopen = Instance.new("TextButton")
-reopen.Size = UDim2.fromOffset(110, 42)
-reopen.Position = UDim2.new(0, 15, 0.8, 0)
-reopen.BackgroundColor3 = Color3.fromRGB(25, 17, 20)
-reopen.Text = "by mokek"
-reopen.TextColor3 = Color3.fromRGB(240, 50, 65)
-reopen.Font = Enum.Font.GothamBold
-reopen.TextSize = 16
-reopen.Visible = false
-reopen.Parent = gui
+-- ===== AIMBOT =====
+local fovCircle = Drawing.new("Circle")
+fovCircle.Visible = false
+fovCircle.Thickness = 1
+fovCircle.Color = Color3.fromRGB(200, 30, 30)
 
-Instance.new("UICorner", reopen).CornerRadius =
-    UDim.new(0, 8)
+local function isVisible(char, part)
+    if not Config.WallCheck then return true end
+    local params = RaycastParams.new()
+    params.FilterDescendantsInstances = {char, Camera}
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    return workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, params) == nil
+end
 
-reopen.Activated:Connect(function()
-    main.Visible = true
-    reopen.Visible = false
+local function getTarget()
+    local best, bestScore = nil, math.huge
+    local center = Camera.ViewportSize / 2
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p == LP or (Config.TeamCheck and p.Team == LP.Team) then continue end
+        local char = p.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not (char and hum and hum.Health > 0) then continue end
+        local part = char:FindFirstChild(Config.TargetPart)
+        if not part or not isVisible(char, part) then continue end
+        local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+        if not onScreen then continue end
+        local delta = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+        if delta <= Config.FOV and delta < bestScore then
+            bestScore, best = delta, part
+        end
+    end
+    return best
+end
+
+-- ===== ESP =====
+local espObjects = {}
+local function drawESP()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p == LP or (Config.TeamCheck and p.Team == LP.Team) then 
+            if espObjects[p] then espObjects[p]:Remove() espObjects[p] = nil end
+            continue 
+        end
+        local char = p.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if not (char and hrp) then continue end
+
+        local top = Camera:WorldToViewportPoint(hrp.Position + Vector3.new(0, 2, 0))
+        local bottom = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+        if not (top.Z > 0 and bottom.Z > 0) then continue end
+
+        local height = bottom.Y - top.Y
+        local width = height * 0.6
+        if not espObjects[p] then
+            espObjects[p] = Drawing.new("Square")
+            espObjects[p].Thickness = 1
+            espObjects[p].Color = Color3.fromRGB(200, 30, 30)
+            espObjects[p].Filled = false
+        end
+        local box = espObjects[p]
+        box.Size = Vector2.new(width, height)
+        box.Position = Vector2.new(top.X - width/2, top.Y)
+        box.Visible = Config.ESP
+    end
+end
+
+-- ===== ГЛАВНЫЙ ЦИКЛ =====
+RunService.RenderStepped:Connect(function()
+    drawESP()
+    fovCircle.Visible = Config.Aimbot
+    fovCircle.Position = Camera.ViewportSize / 2
+    fovCircle.Radius = Config.FOV
+
+    if Config.Aimbot and (UIS:IsKeyDown(Config.AimKey) or Config.MobileAim) then
+        local target = getTarget()
+        if target then
+            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, target.Position), Config.Smoothness)
+        end
+    end
 end)
 
--- Combat UI
-local aimButton
-aimButton = createButton("Training Aim: OFF", function()
-    aimEnabled = not aimEnabled
-    aimButton.Text = "Training Aim: " ..
-        (aimEnabled and "ON" or "OFF")
+-- Скрыть/показать меню (например, RightShift)
+UIS.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.RightShift then
+        Main.Visible = not Main.Visible
+    end
 end)
-
-local fovButton
-fovButton = createButton("FOV: 140", function()
-    fov = fov + 20
-    if fov > 240 then fov = 60 end
-    fovButton.Text = "FOV: " .. fov
-end)
-
-local smoothButton
-smoothButton = createButton("Smoothness: 0.15", function()
-    smoothness = smoothness + 0.1
-    if smoothness > 0.8 then smoothness = 0.1 end
-    smoothButton.Text = string.format(
-        "Smoothness: %.2f", smoothness
-    )
-end)
-
--- Visual UI
-local espButton
-espButton = createButton("NPC ESP: OFF", function()
-    espEnabled = not espEnabled
-    espButton.Text = "NPC ESP: " ..
-        (espEnabled and "ON" or "OFF")
-end)
-
--- Hide
-local hideButton
-hideButton = createButton("Hide menu", function()
-    main.Visible = false
-    reopen.Visible = true
-end)
-
-print("by mokek 0.3 loaded")
