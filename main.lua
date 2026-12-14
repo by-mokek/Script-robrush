@@ -1,4 +1,4 @@
---[[ by mokek | Rob Rush | Delta Android | v5.0 ]]
+--[[ by mokek | Rob Rush | Delta Android | v7.0 ]]
 
 local Players    = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -12,35 +12,38 @@ local unlocked    = false
 local Lang        = "RU"
 
 local Config = {
-    Aimbot=false, MobileAim=false, WallCheck=true, TeamCheck=true, ShowFOV=true,
-    FOV=140, Smoothness=0.18, TargetPart="Head", AimKey="E",
+    Aimbot=false, SilentAim=false, WallCheck=false, TeamCheck=false, ShowFOV=true,
+    FOV=160, Smoothness=0.2, TargetPart="Head",
+    NoRecoil=false, NoSpread=false,
     ESP=false, ShowBox=true, ShowName=true, ShowDist=true, ShowHealth=true,
+    ShowSkeleton=false, ShowArrows=false,
     NoGrass=false, NoLeaves=false, NoEffects=false, NoParticles=false, NoShadows=false, NoDecals=false,
     MenuSize=1.0, MenuTransparency=0,
 }
-
-local KeyOptions = {"E", "Q", "F", "V", "C", "MouseButton2"}
-local KeyEnumMap = { E=Enum.KeyCode.E, Q=Enum.KeyCode.Q, F=Enum.KeyCode.F, V=Enum.KeyCode.V, C=Enum.KeyCode.C }
 
 local T = {
     RU = {
         keyTitle="BY MOKEK", keySub="Введите ключ", keyPh="Ключ...", enter="ВОЙТИ", wrong="Неверный ключ!",
         aimTab="АИМ", espTab="ЕСП", optTab="ОПТ", setTab="НАСТР",
-        aimbot="Аимбот", mobileAim="Мобильный аим", wallCheck="Проверка стен", teamCheck="Проверка команды",
-        showFOV="FOV круг", fov="FOV", smooth="Плавность", target="Часть тела", aimKey="Клавиша аима",
-        playerESP="ЕСП игроков", showBox="Рамка", showName="Имя", showDist="Дистанция", showHealth="Здоровье",
-        noGrass="Убрать траву", noLeaves="Убрать листья", noEffects="Убрать эффекты",
-        noParticles="Убрать частицы", noShadows="Убрать тени", noDecals="Убрать детали",
+        aimbot="Аимбот", silentAim="Магические пули", wallCheck="Сквозь стены", teamCheck="Проверка команды",
+        showFOV="FOV круг", fov="FOV", smooth="Плавность", target="Часть тела",
+        noRecoil="Нет отдачи", noSpread="Нет разброса",
+        playerESP="ЕСП игроков", showBox="Рамка", showName="Имя", showDist="Дистанция",
+        showHealth="Здоровье", showSkeleton="Скелет", showArrows="Стрелки",
+        noGrass="Убрать траву", noLeaves="Листья/кусты", noEffects="Эффекты",
+        noParticles="Частицы", noShadows="Тени", noDecals="Детали",
         menuSize="Размер меню", menuTransp="Прозрачность", language="Язык",
         saveCfg="Сохранить конфиг", loadCfg="Загрузить конфиг", resetCfg="Сбросить всё",
     },
     EN = {
         keyTitle="BY MOKEK", keySub="Enter key", keyPh="Key...", enter="ENTER", wrong="Wrong key!",
         aimTab="AIM", espTab="ESP", optTab="OPT", setTab="SETTINGS",
-        aimbot="Aimbot", mobileAim="Mobile Aim", wallCheck="Wall Check", teamCheck="Team Check",
-        showFOV="FOV Circle", fov="FOV", smooth="Smoothness", target="Target Part", aimKey="Aim Key",
-        playerESP="Player ESP", showBox="Box", showName="Name", showDist="Distance", showHealth="Health",
-        noGrass="No Grass", noLeaves="No Leaves", noEffects="No Effects",
+        aimbot="Aimbot", silentAim="Silent Aim (Magic)", wallCheck="Through Walls", teamCheck="Team Check",
+        showFOV="FOV Circle", fov="FOV", smooth="Smoothness", target="Target Part",
+        noRecoil="No Recoil", noSpread="No Spread",
+        playerESP="Player ESP", showBox="Box", showName="Name", showDist="Distance",
+        showHealth="Health", showSkeleton="Skeleton", showArrows="Arrows",
+        noGrass="No Grass", noLeaves="Leaves/Bushes", noEffects="No Effects",
         noParticles="No Particles", noShadows="No Shadows", noDecals="No Decals",
         menuSize="Menu Size", menuTransp="Transparency", language="Language",
         saveCfg="Save Config", loadCfg="Load Config", resetCfg="Reset All",
@@ -174,14 +177,13 @@ ruBtn.Activated:Connect(function() Lang="RU"; refreshKeyLang() end)
 enBtn.Activated:Connect(function() Lang="EN"; refreshKeyLang() end)
 makeDraggable(KeyFrame, keySub)
 
--- ================= MENU BUTTON (☰) =================
+-- ================= MENU BUTTON =================
 local MenuBtn = Instance.new("TextButton")
 MenuBtn.Size = UDim2.fromOffset(56, 56)
 MenuBtn.Position = UDim2.new(0, 12, 0.5, -28)
 MenuBtn.BackgroundColor3 = Color3.fromRGB(25, 15, 35)
 MenuBtn.Text = ""; MenuBtn.Visible = false; MenuBtn.Parent = GUI
 corner(MenuBtn, 14)
-
 local btnStroke = Instance.new("UIStroke", MenuBtn)
 btnStroke.Color = Color3.fromRGB(200, 20, 45); btnStroke.Thickness = 1.5
 local btnGrad = Instance.new("UIGradient", MenuBtn)
@@ -190,19 +192,410 @@ btnGrad.Color = ColorSequence.new{
     ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 30, 150)),
 }
 btnGrad.Rotation = 45
-
 local iconLayout = Instance.new("UIListLayout", MenuBtn)
 iconLayout.FillDirection = Enum.FillDirection.Vertical
 iconLayout.Padding = UDim.new(0, 3)
 iconLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 iconLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-
 for i = 1, 3 do
     local bar = Instance.new("Frame")
     bar.Size = UDim2.fromOffset(26, 3)
     bar.BackgroundColor3 = Color3.new(1, 1, 1)
     bar.BorderSizePixel = 0; bar.Parent = MenuBtn
     corner(bar, 2)
+end
+
+-- ================= TARGET COLLECTION =================
+local cachedTargets = {}
+local lastTargetScan = 0
+
+local function collectTargets()
+    local list = {}
+    local myChar = LP.Character
+    local myTeam = LP.Team
+    local seen = {}
+    
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LP then
+            local char = p.Character
+            if char and not seen[char] then
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                local root = char:FindFirstChild("HumanoidRootPart")
+                local head = char:FindFirstChild("Head")
+                if hum and hum.Health > 0 and root then
+                    local skip = Config.TeamCheck and myTeam and p.Team and p.Team == myTeam
+                    if not skip then
+                        table.insert(list, {
+                            character = char, humanoid = hum, root = root, head = head,
+                            player = p, name = p.Name, team = p.Team, isNPC = false,
+                        })
+                        seen[char] = true
+                    end
+                end
+            end
+        end
+    end
+    
+    for _, obj in ipairs(workspace:GetChildren()) do
+        if obj:IsA("Model") and not seen[obj] and obj ~= myChar then
+            local hum = obj:FindFirstChildOfClass("Humanoid")
+            local root = obj:FindFirstChild("HumanoidRootPart")
+            local head = obj:FindFirstChild("Head")
+            if hum and root and hum.Health > 0 then
+                local plr = Players:GetPlayerFromCharacter(obj)
+                if not plr then
+                    table.insert(list, {
+                        character = obj, humanoid = hum, root = root, head = head,
+                        player = nil, name = obj.Name, team = nil, isNPC = true,
+                    })
+                    seen[obj] = true
+                end
+            end
+        end
+    end
+    
+    return list
+end
+
+local function getTargets()
+    local now = os.clock()
+    if now - lastTargetScan >= 0.25 then
+        cachedTargets = collectTargets()
+        lastTargetScan = now
+    end
+    return cachedTargets
+end
+
+local function isVisible(char, part)
+    if not Config.WallCheck then return true end
+    local params = RaycastParams.new()
+    local ignore = {char}
+    local cp = workspace:FindFirstChild("CombatProjectiles"); if cp then table.insert(ignore, cp) end
+    local wd = workspace:FindFirstChild("WeaponDisplays"); if wd then table.insert(ignore, wd) end
+    local vehicles = workspace:FindFirstChild("Vehicles"); if vehicles then table.insert(ignore, vehicles) end
+    params.FilterDescendantsInstances = ignore
+    local ok, ft = pcall(function() return Enum.RaycastFilterType.Exclude end)
+    params.FilterType = ok and ft or Enum.RaycastFilterType.Blacklist
+    return workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, params) == nil
+end
+
+-- Aimbot: ближайший к центру экрана в пределах FOV
+local function getAimTarget()
+    local best, bestScore = nil, math.huge
+    local center = Camera.ViewportSize / 2
+    for _, t in ipairs(getTargets()) do
+        local part = t.character:FindFirstChild(Config.TargetPart) 
+        if not part then part = t.head or t.root end
+        if part and isVisible(t.character, part) then
+            local pos, onScreen = Camera:WorldToViewportPoint(part.Position)
+            if onScreen then
+                local delta = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+                if delta <= Config.FOV and delta < bestScore then
+                    bestScore = delta
+                    best = {part = part, target = t}
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- Silent: ближайший по дистанции, БЕЗ ограничения FOV
+local function getSilentTarget()
+    local best, bestDist = nil, math.huge
+    for _, t in ipairs(getTargets()) do
+        local part = t.character:FindFirstChild(Config.TargetPart) 
+        if not part then part = t.head or t.root end
+        if part and isVisible(t.character, part) then
+            local dist = (part.Position - Camera.CFrame.Position).Magnitude
+            if dist < bestDist then
+                bestDist = dist
+                best = {part = part, target = t}
+            end
+        end
+    end
+    return best
+end
+
+-- ================= SILENT AIM STATE =================
+local silentTargetPos = nil
+local silentTargetPart = nil
+
+local function updateSilentTarget()
+    if not Config.SilentAim then
+        silentTargetPos = nil
+        silentTargetPart = nil
+        return
+    end
+    local best = getSilentTarget()
+    if best then
+        silentTargetPos = best.part.Position
+        silentTargetPart = best.part
+    else
+        silentTargetPos = nil
+        silentTargetPart = nil
+    end
+end
+
+-- ================= SILENT HOOKS =================
+local silentHooksInstalled = false
+
+local function installSilentHooks()
+    if silentHooksInstalled then return end
+    if not hookmetamethod or not checkcaller then return end
+    silentHooksInstalled = true
+
+    -- Хук 1: mouse.Hit / mouse.Target
+    pcall(function()
+        local mouse = LP:GetMouse()
+        local oldIndex
+        oldIndex = hookmetamethod(game, "__index", function(self, key)
+            if not checkcaller() and unlocked and Config.SilentAim and silentTargetPos then
+                if self == mouse then
+                    if key == "Hit" then
+                        return CFrame.new(silentTargetPos)
+                    elseif key == "Target" then
+                        return silentTargetPart
+                    end
+                end
+            end
+            return oldIndex(self, key)
+        end)
+    end)
+
+    -- Хук 2: namecall FireServer / InvokeServer (замена аргументов)
+    pcall(function()
+        local oldNamecall
+        oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+            if not checkcaller() and unlocked and Config.SilentAim and silentTargetPos then
+                local method
+                pcall(function() method = getnamecallmethod() end)
+                if method == "FireServer" or method == "InvokeServer" then
+                    local args = {...}
+                    local modified = false
+                    for i, arg in ipairs(args) do
+                        local tp = typeof(arg)
+                        if tp == "CFrame" then
+                            args[i] = CFrame.new(silentTargetPos)
+                            modified = true
+                        elseif tp == "Vector3" then
+                            args[i] = silentTargetPos
+                            modified = true
+                        end
+                    end
+                    if modified then
+                        return oldNamecall(self, table.unpack(args))
+                    end
+                end
+            end
+            return oldNamecall(self, ...)
+        end)
+    end)
+end
+
+-- ================= DRAWINGS =================
+local fovCircle = nil
+if hasDrawing then
+    fovCircle = Drawing.new("Circle")
+    fovCircle.Thickness = 1.2; fovCircle.NumSides = 48
+    fovCircle.Transparency = 0.6
+    fovCircle.Color = Color3.fromRGB(200,20,45)
+    fovCircle.Filled = false; fovCircle.Visible = false
+end
+
+local espData = {}
+local arrowData = {}
+
+local function clearESPFor(char)
+    local d = espData[char]
+    if d then
+        for _, o in pairs(d) do safeRemove(o) end
+        espData[char] = nil
+    end
+    local a = arrowData[char]
+    if a then
+        for _, o in pairs(a) do safeRemove(o) end
+        arrowData[char] = nil
+    end
+end
+
+local SKELETON_R15 = {
+    {"Head","UpperTorso"}, {"UpperTorso","LowerTorso"}, {"LowerTorso","HumanoidRootPart"},
+    {"UpperTorso","LeftUpperArm"}, {"LeftUpperArm","LeftLowerArm"}, {"LeftLowerArm","LeftHand"},
+    {"UpperTorso","RightUpperArm"}, {"RightUpperArm","RightLowerArm"}, {"RightLowerArm","RightHand"},
+    {"LowerTorso","LeftUpperLeg"}, {"LeftUpperLeg","LeftLowerLeg"}, {"LeftLowerLeg","LeftFoot"},
+    {"LowerTorso","RightUpperLeg"}, {"RightUpperLeg","RightLowerLeg"}, {"RightLowerLeg","RightFoot"},
+}
+local SKELETON_R6 = {
+    {"Head","Torso"}, {"Torso","HumanoidRootPart"},
+    {"Torso","Left Arm"}, {"Torso","Right Arm"},
+    {"Torso","Left Leg"}, {"Torso","Right Leg"},
+}
+
+local function createSkeletonLines(char)
+    local lines = {}
+    local skel = char:FindFirstChild("UpperTorso") and SKELETON_R15 or SKELETON_R6
+    for i = 1, #skel do
+        local line = Drawing.new("Line")
+        line.Thickness = 1.5
+        line.Color = Color3.fromRGB(255, 60, 80)
+        line.Transparency = 1
+        line.Visible = false
+        table.insert(lines, {line = line, parts = skel[i]})
+    end
+    return lines
+end
+
+local function updateESP()
+    if not (Config.ESP and hasDrawing) then
+        for char in pairs(espData) do clearESPFor(char) end
+        return
+    end
+    
+    local alive = {}
+    for _, t in ipairs(getTargets()) do
+        local char = t.character
+        alive[char] = true
+        local head = t.head
+        local root = t.root
+        
+        if head and root then
+            local top, on1 = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
+            local bot, on2 = Camera:WorldToViewportPoint(root.Position - Vector3.new(0, 3, 0))
+            
+            if on1 and on2 then
+                local h = math.abs(bot.Y - top.Y)
+                local w = h * 0.55
+                local x = top.X - w/2
+                local y = top.Y
+                
+                local d = espData[char]
+                if not d then
+                    d = {
+                        box = Drawing.new("Square"), name = Drawing.new("Text"),
+                        dist = Drawing.new("Text"), hpBg = Drawing.new("Square"),
+                        hpFill = Drawing.new("Square"), skeleton = createSkeletonLines(char),
+                    }
+                    d.box.Thickness = 1.5; d.box.Color = Color3.fromRGB(200,20,45); d.box.Filled = false
+                    d.name.Size = 12; d.name.Center = true; d.name.Outline = true; d.name.Color = Color3.new(1,1,1)
+                    d.dist.Size = 10; d.dist.Center = true; d.dist.Outline = true; d.dist.Color = Color3.fromRGB(220,220,220)
+                    d.hpBg.Color = Color3.fromRGB(20,20,20); d.hpBg.Filled = true
+                    d.hpFill.Filled = true
+                    espData[char] = d
+                end
+                
+                d.box.Visible = Config.ShowBox
+                if Config.ShowBox then
+                    d.box.Size = Vector2.new(w, h); d.box.Position = Vector2.new(x, y)
+                end
+                
+                d.name.Visible = Config.ShowName
+                if Config.ShowName then
+                    d.name.Text = t.name; d.name.Position = Vector2.new(top.X, y - 15)
+                end
+                
+                d.dist.Visible = Config.ShowDist
+                if Config.ShowDist then
+                    local dist = (root.Position - Camera.CFrame.Position).Magnitude
+                    d.dist.Text = string.format("[%d]", math.floor(dist))
+                    d.dist.Position = Vector2.new(top.X, y + h + 2)
+                end
+                
+                d.hpBg.Visible = Config.ShowHealth; d.hpFill.Visible = Config.ShowHealth
+                if Config.ShowHealth then
+                    local hp = math.clamp(t.humanoid.Health / t.humanoid.MaxHealth, 0, 1)
+                    d.hpBg.Size = Vector2.new(3, h); d.hpBg.Position = Vector2.new(x - 5, y)
+                    d.hpFill.Size = Vector2.new(3, h * hp)
+                    d.hpFill.Position = Vector2.new(x - 5, y + h * (1 - hp))
+                    d.hpFill.Color = Color3.fromRGB(math.floor(255*(1-hp)), math.floor(255*hp), 60)
+                end
+                
+                for _, sk in ipairs(d.skeleton) do
+                    local p1 = char:FindFirstChild(sk.parts[1])
+                    local p2 = char:FindFirstChild(sk.parts[2])
+                    if Config.ShowSkeleton and p1 and p2 then
+                        local s1, so1 = Camera:WorldToViewportPoint(p1.Position)
+                        local s2, so2 = Camera:WorldToViewportPoint(p2.Position)
+                        if so1 and so2 then
+                            sk.line.Visible = true
+                            sk.line.From = Vector2.new(s1.X, s1.Y)
+                            sk.line.To = Vector2.new(s2.X, s2.Y)
+                        else
+                            sk.line.Visible = false
+                        end
+                    else
+                        sk.line.Visible = false
+                    end
+                end
+            else
+                clearESPFor(char)
+            end
+        end
+    end
+    
+    for char in pairs(espData) do
+        if not alive[char] then clearESPFor(char) end
+    end
+end
+
+local function updateArrows()
+    if not (Config.ESP and Config.ShowArrows and hasDrawing) then
+        for char in pairs(arrowData) do
+            for _, o in pairs(arrowData[char]) do safeRemove(o) end
+            arrowData[char] = nil
+        end
+        return
+    end
+    
+    local vs = Camera.ViewportSize
+    local center = vs / 2
+    local alive = {}
+    
+    for _, t in ipairs(getTargets()) do
+        local char = t.character
+        local root = t.root
+        if root then
+            alive[char] = true
+            local screenPos, onScreen = Camera:WorldToViewportPoint(root.Position)
+            
+            local a = arrowData[char]
+            if not a then
+                a = { tri = Drawing.new("Triangle") }
+                a.tri.Filled = true
+                a.tri.Color = Color3.fromRGB(255, 60, 80)
+                arrowData[char] = a
+            end
+            
+            if not onScreen then
+                local dir = (Vector2.new(screenPos.X, screenPos.Y) - center)
+                if dir.Magnitude > 0 then dir = dir.Unit else dir = Vector2.new(1, 0) end
+                
+                local margin = 40
+                local maxX = vs.X / 2 - margin
+                local maxY = vs.Y / 2 - margin
+                local scaleX = maxX / math.max(math.abs(dir.X), 0.001)
+                local scaleY = maxY / math.max(math.abs(dir.Y), 0.001)
+                local scale = math.min(scaleX, scaleY)
+                
+                local arrowPos = center + dir * scale
+                local perp = Vector2.new(-dir.Y, dir.X)
+                
+                a.tri.Visible = true
+                a.tri.PointA = arrowPos + dir * 14
+                a.tri.PointB = arrowPos - dir * 2 + perp * 9
+                a.tri.PointC = arrowPos - dir * 2 - perp * 9
+            else
+                a.tri.Visible = false
+            end
+        end
+    end
+    
+    for char in pairs(arrowData) do
+        if not alive[char] then
+            for _, o in pairs(arrowData[char]) do safeRemove(o) end
+            arrowData[char] = nil
+        end
+    end
 end
 
 -- ================= OPTIMIZATION =================
@@ -285,17 +678,22 @@ local function applyDecals(on)
         end
     end)
 end
+local function isLeafOrBush(obj)
+    if not (obj:IsA("BasePart") or obj:IsA("UnionOperation") or obj:IsA("MeshPart")) then return false end
+    local n = obj.Name:lower()
+    if n:find("leaf") or n:find("leaves") or n:find("foliage") 
+        or n:find("bush") or n:find("shrub") or n:find("hedge") then
+        return true
+    end
+    return false
+end
 local function applyLeaves(on)
     pcall(function()
         if on then
             for _, obj in ipairs(workspace:GetDescendants()) do
-                if obj:IsA("BasePart") then
-                    local n = obj.Name:lower()
-                    if n:find("leaf") or n:find("leaves") or n:find("tree")
-                    or n:find("foliage") or n:find("bush") then
-                        if saved.leaves[obj] == nil then saved.leaves[obj] = obj.Transparency end
-                        obj.Transparency = 1
-                    end
+                if isLeafOrBush(obj) then
+                    if saved.leaves[obj] == nil then saved.leaves[obj] = obj.Transparency end
+                    obj.Transparency = 1
                 end
             end
         else
@@ -306,6 +704,7 @@ local function applyLeaves(on)
         end
     end)
 end
+
 workspace.DescendantAdded:Connect(function(obj)
     if not unlocked then return end
     pcall(function()
@@ -318,129 +717,47 @@ workspace.DescendantAdded:Connect(function(obj)
             if saved.decals[obj] == nil then saved.decals[obj] = obj.Transparency end
             obj.Transparency = 1
         end
-        if Config.NoLeaves and obj:IsA("BasePart") then
-            local n = obj.Name:lower()
-            if n:find("leaf") or n:find("leaves") or n:find("tree")
-            or n:find("foliage") or n:find("bush") then
-                if saved.leaves[obj] == nil then saved.leaves[obj] = obj.Transparency end
-                obj.Transparency = 1
-            end
+        if Config.NoLeaves and isLeafOrBush(obj) then
+            if saved.leaves[obj] == nil then saved.leaves[obj] = obj.Transparency end
+            obj.Transparency = 1
         end
     end)
 end)
 
--- ================= FOV CIRCLE =================
-local fovCircle = nil
-if hasDrawing then
-    fovCircle = Drawing.new("Circle")
-    fovCircle.Thickness = 1.2; fovCircle.NumSides = 48
-    fovCircle.Transparency = 0.6
-    fovCircle.Color = Color3.fromRGB(200,20,45)
-    fovCircle.Filled = false; fovCircle.Visible = false
-end
-
--- ================= AIM / ESP =================
-local function isAimActive()
-    if Config.AimKey == "MouseButton2" then
-        return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
-    end
-    local k = KeyEnumMap[Config.AimKey]
-    return k and UIS:IsKeyDown(k) or false
-end
-
-local function isVisible(char, part)
-    if not Config.WallCheck then return true end
-    local params = RaycastParams.new()
-    local ignore = {char}
-    local cp = workspace:FindFirstChild("CombatProjectiles"); if cp then table.insert(ignore, cp) end
-    local wd = workspace:FindFirstChild("WeaponDisplays"); if wd then table.insert(ignore, wd) end
-    params.FilterDescendantsInstances = ignore
-    local ok, ft = pcall(function() return Enum.RaycastFilterType.Exclude end)
-    params.FilterType = ok and ft or Enum.RaycastFilterType.Blacklist
-    return workspace:Raycast(Camera.CFrame.Position, part.Position - Camera.CFrame.Position, params) == nil
-end
-
-local function getTarget()
-    local best, bestScore = nil, math.huge
-    local center = Camera.ViewportSize / 2
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p == LP then continue end
-        if Config.TeamCheck and p.Team == LP.Team then continue end
-        local char = p.Character
-        local hum = char and char:FindFirstChildOfClass("Humanoid")
-        if not (char and hum and hum.Health > 0) then continue end
-        local part = char:FindFirstChild(Config.TargetPart) or char:FindFirstChild("HumanoidRootPart")
-        if not part or not isVisible(char, part) then continue end
-        local pos, on = Camera:WorldToViewportPoint(part.Position)
-        if not on then continue end
-        local delta = (Vector2.new(pos.X, pos.Y) - center).Magnitude
-        if delta > Config.FOV then continue end
-        if delta < bestScore then bestScore = delta; best = part end
-    end
-    return best
-end
-
-local espData = {}
-local function clearESP(plr)
-    local d = espData[plr]
-    if d then for _, o in pairs(d) do safeRemove(o) end espData[plr] = nil end
-end
-local function updateESP()
-    if not (Config.ESP and hasDrawing) then
-        for plr in pairs(espData) do clearESP(plr) end
-        return
-    end
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p == LP or (Config.TeamCheck and p.Team == LP.Team) then clearESP(p); continue end
-        local char = p.Character
-        local hum  = char and char:FindFirstChildOfClass("Humanoid")
-        local root = char and char:FindFirstChild("HumanoidRootPart")
-        local head = char and char:FindFirstChild("Head")
-        if not (char and hum and hum.Health > 0 and root and head) then clearESP(p); continue end
-        local top, on1 = Camera:WorldToViewportPoint(head.Position + Vector3.new(0,0.5,0))
-        local bot, on2 = Camera:WorldToViewportPoint(root.Position - Vector3.new(0,3,0))
-        if not (on1 and on2) then clearESP(p); continue end
-        local h = math.abs(bot.Y - top.Y)
-        local w = h * 0.55
-        local x = top.X - w/2
-        local y = top.Y
-        local d = espData[p]
-        if not d then
-            d = {
-                box = Drawing.new("Square"), name = Drawing.new("Text"),
-                dist = Drawing.new("Text"), hpBg = Drawing.new("Square"),
-                hpFill = Drawing.new("Square"),
-            }
-            d.box.Thickness = 1.5; d.box.Color = Color3.fromRGB(200,20,45); d.box.Filled = false
-            d.name.Size = 12; d.name.Center = true; d.name.Outline = true; d.name.Color = Color3.new(1,1,1)
-            d.dist.Size = 10; d.dist.Center = true; d.dist.Outline = true; d.dist.Color = Color3.fromRGB(220,220,220)
-            d.hpBg.Color = Color3.fromRGB(20,20,20); d.hpBg.Filled = true
-            d.hpFill.Filled = true
-            espData[p] = d
-        end
-        d.box.Visible = Config.ShowBox
-        if Config.ShowBox then d.box.Size = Vector2.new(w,h); d.box.Position = Vector2.new(x,y) end
-        d.name.Visible = Config.ShowName
-        if Config.ShowName then d.name.Text = p.Name; d.name.Position = Vector2.new(top.X, y-15) end
-        d.dist.Visible = Config.ShowDist
-        if Config.ShowDist then
-            local dist = (root.Position - Camera.CFrame.Position).Magnitude
-            d.dist.Text = string.format("[%d]", math.floor(dist))
-            d.dist.Position = Vector2.new(top.X, y + h + 2)
-        end
-        d.hpBg.Visible = Config.ShowHealth; d.hpFill.Visible = Config.ShowHealth
-        if Config.ShowHealth then
-            d.hpBg.Size = Vector2.new(3,h); d.hpBg.Position = Vector2.new(x-5,y)
-            local hp = math.clamp(hum.Health / hum.MaxHealth, 0, 1)
-            d.hpFill.Size = Vector2.new(3, h*hp)
-            d.hpFill.Position = Vector2.new(x-5, y + h*(1-hp))
-            d.hpFill.Color = Color3.fromRGB(math.floor(255*(1-hp)), math.floor(255*hp), 60)
+-- ================= NO RECOIL / SPREAD =================
+local function applyWeaponMods()
+    if not (Config.NoRecoil or Config.NoSpread) then return end
+    local char = LP.Character
+    if not char then return end
+    for _, tool in ipairs(char:GetChildren()) do
+        if tool:IsA("Tool") then
+            for _, obj in ipairs(tool:GetDescendants()) do
+                pcall(function()
+                    if obj:IsA("NumberValue") then
+                        local n = obj.Name:lower()
+                        if Config.NoRecoil and (n:find("recoil") or n:find("kick") or n:find("camera")) then
+                            obj.Value = 0
+                        end
+                        if Config.NoSpread and (n:find("spread") or n:find("accuracy") or n:find("scatter")) then
+                            obj.Value = 0
+                        end
+                    end
+                    if obj:IsA("Vector3Value") then
+                        local n = obj.Name:lower()
+                        if Config.NoRecoil and (n:find("recoil") or n:find("kick")) then
+                            obj.Value = Vector3.zero
+                        end
+                        if Config.NoSpread and (n:find("spread") or n:find("scatter")) then
+                            obj.Value = Vector3.zero
+                        end
+                    end
+                end)
+            end
         end
     end
 end
-Players.PlayerRemoving:Connect(clearESP)
 
--- ================= MENU BUILDER =================
+-- ================= MENU =================
 local Main, uiscale, headerGrad
 local refreshCbs = {}
 
@@ -485,7 +802,7 @@ local function buildMenu()
     }
 
     label(Header, "BY MOKEK", UDim2.fromOffset(14,6), UDim2.new(1,-70,0,22), Enum.Font.GothamBold, Color3.new(1,1,1), Enum.TextXAlignment.Left, 17)
-    label(Header, "ROB RUSH v5.0", UDim2.fromOffset(14,28), UDim2.new(1,-70,0,14), Enum.Font.Gotham, Color3.fromRGB(230,200,220), Enum.TextXAlignment.Left, 10)
+    label(Header, "ROB RUSH v7.0", UDim2.fromOffset(14,28), UDim2.new(1,-70,0,14), Enum.Font.Gotham, Color3.fromRGB(230,200,220), Enum.TextXAlignment.Left, 10)
 
     local closeBtn = Instance.new("TextButton")
     closeBtn.Size = UDim2.fromOffset(26,26); closeBtn.Position = UDim2.new(1,-34,0,13)
@@ -493,9 +810,7 @@ local function buildMenu()
     closeBtn.Text = "X"; closeBtn.TextColor3 = Color3.new(1,1,1)
     closeBtn.Font = Enum.Font.GothamBold; closeBtn.TextSize = 14
     closeBtn.Parent = Header; corner(closeBtn, 6)
-    closeBtn.Activated:Connect(function()
-        Main.Visible = false; MenuBtn.Visible = true
-    end)
+    closeBtn.Activated:Connect(function() Main.Visible = false; MenuBtn.Visible = true end)
 
     local TabBar = Instance.new("Frame")
     TabBar.Size = UDim2.new(1,-20,0,32); TabBar.Position = UDim2.fromOffset(10,60)
@@ -645,23 +960,23 @@ local function buildMenu()
 
     -- AIM
     addToggle(pages.AIM, L("aimbot"), "Aimbot")
-    addToggle(pages.AIM, L("mobileAim"), "MobileAim")
     addToggle(pages.AIM, L("wallCheck"), "WallCheck")
     addToggle(pages.AIM, L("teamCheck"), "TeamCheck")
     addToggle(pages.AIM, L("showFOV"), "ShowFOV")
-    addSlider(pages.AIM, L("fov"), "FOV", 30, 300, 5)
-    addSlider(pages.AIM, L("smooth"), "Smoothness", 0.05, 0.5, 0.01, function(v) return string.format("%.2f", v) end)
+    addToggle(pages.AIM, L("noRecoil"), "NoRecoil")
+    addToggle(pages.AIM, L("noSpread"), "NoSpread")
+    addSlider(pages.AIM, L("fov"), "FOV", 30, 400, 5)
+    addSlider(pages.AIM, L("smooth"), "Smoothness", 0.05, 0.6, 0.01, function(v) return string.format("%.2f", v) end)
     addButton(pages.AIM, L("target") .. ": " .. Config.TargetPart, function(b)
-        Config.TargetPart = Config.TargetPart == "Head" and "HumanoidRootPart" or "Head"
+        local opts = {"Head", "HumanoidRootPart", "UpperTorso", "Torso"}
+        local i = 1
+        for j, k in ipairs(opts) do if k == Config.TargetPart then i = j; break end end
+        i = i % #opts + 1
+        Config.TargetPart = opts[i]
         b.Text = L("target") .. ": " .. Config.TargetPart
     end)
-    addButton(pages.AIM, L("aimKey") .. ": " .. Config.AimKey, function(b)
-        local idx = 1
-        for i, k in ipairs(KeyOptions) do if k == Config.AimKey then idx = i; break end end
-        idx = idx % #KeyOptions + 1
-        Config.AimKey = KeyOptions[idx]
-        b.Text = L("aimKey") .. ": " .. Config.AimKey
-    end)
+    -- ★ Silent Aim в самом низу вкладки АИМ
+    addToggle(pages.AIM, "★ " .. L("silentAim"), "SilentAim")
 
     -- ESP
     addToggle(pages.ESP, L("playerESP"), "ESP")
@@ -669,6 +984,8 @@ local function buildMenu()
     addToggle(pages.ESP, L("showName"), "ShowName")
     addToggle(pages.ESP, L("showDist"), "ShowDist")
     addToggle(pages.ESP, L("showHealth"), "ShowHealth")
+    addToggle(pages.ESP, L("showSkeleton"), "ShowSkeleton")
+    addToggle(pages.ESP, L("showArrows"), "ShowArrows")
 
     -- OPT
     addToggle(pages.OPT, L("noGrass"), "NoGrass", applyGrass)
@@ -717,9 +1034,9 @@ local function buildMenu()
         for k, v in pairs(Config) do
             if type(v) == "boolean" then Config[k] = false end
         end
-        Config.TeamCheck = true; Config.WallCheck = true; Config.ShowFOV = true
-        Config.FOV = 140; Config.Smoothness = 0.18; Config.TargetPart = "Head"; Config.AimKey = "E"
-        Config.ShowBox = true; Config.ShowName = true; Config.ShowDist = true; Config.ShowHealth = true
+        Config.ShowFOV = true; Config.ShowBox = true; Config.ShowName = true
+        Config.ShowDist = true; Config.ShowHealth = true
+        Config.FOV = 160; Config.Smoothness = 0.2; Config.TargetPart = "Head"
         Config.MenuSize = 1.0; Config.MenuTransparency = 0
         refreshAll()
     end
@@ -731,7 +1048,6 @@ local function buildMenu()
     makeDraggable(Main, Header)
 end
 
--- ================= MENU BUTTON TAP =================
 makeTapDrag(MenuBtn, function()
     if not unlocked or not Main then return end
     Main.Visible = true
@@ -745,6 +1061,7 @@ local function tryUnlock()
         KeyFrame:Destroy()
         buildMenu()
         MenuBtn.Visible = true
+        installSilentHooks()
     else
         keyBox.Text = ""
         keyHint.Text = L("wrong")
@@ -756,12 +1073,14 @@ keyBox.FocusLost:Connect(function(e) if e then tryUnlock() end end)
 
 -- ================= MAIN LOOP =================
 local frame = 0
-local lastTarget, lastTargetFrame = nil, 0
+local lastAimTarget = nil
+local lastWeaponCheck = 0
 
 RunService.RenderStepped:Connect(function()
     if not unlocked then return end
     frame = frame + 1
 
+    -- Градиент шапки
     if frame % 6 == 0 and headerGrad then
         local t = (math.sin(os.clock() * 1.2) + 1) / 2
         local RED = Color3.fromRGB(200, 20, 45)
@@ -774,6 +1093,7 @@ RunService.RenderStepped:Connect(function()
         }
     end
 
+    -- FOV круг
     if fovCircle then
         fovCircle.Visible = Config.Aimbot and Config.ShowFOV
         if fovCircle.Visible then
@@ -782,21 +1102,41 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    if frame % 3 == 0 then updateESP() end
+    -- ESP / Arrows
+    if frame % 2 == 0 then
+        updateESP()
+        updateArrows()
+    end
 
-    if Config.Aimbot and (isAimActive() or Config.MobileAim) then
-        if frame - lastTargetFrame >= 2 then
-            lastTarget = getTarget()
-            lastTargetFrame = frame
+    -- Aimbot: всегда активен когда включён
+    if Config.Aimbot then
+        if frame % 2 == 0 then
+            lastAimTarget = getAimTarget()
         end
-        if lastTarget and lastTarget.Parent then
+        if lastAimTarget and lastAimTarget.part and lastAimTarget.part.Parent then
             pcall(function()
-                Camera.CFrame = Camera.CFrame:Lerp(
-                    CFrame.new(Camera.CFrame.Position, lastTarget.Position),
-                    math.clamp(Config.Smoothness, 0.01, 1)
-                )
+                local goal = CFrame.new(Camera.CFrame.Position, lastAimTarget.part.Position)
+                Camera.CFrame = Camera.CFrame:Lerp(goal, math.clamp(Config.Smoothness, 0.01, 1))
             end)
         end
+    else
+        lastAimTarget = nil
+    end
+
+    -- Silent Aim: обновляем цель
+    if Config.SilentAim then
+        if frame % 2 == 0 then
+            updateSilentTarget()
+        end
+    else
+        silentTargetPos = nil
+        silentTargetPart = nil
+    end
+
+    -- No Recoil / Spread
+    if (Config.NoRecoil or Config.NoSpread) and os.clock() - lastWeaponCheck > 1 then
+        lastWeaponCheck = os.clock()
+        applyWeaponMods()
     end
 end)
 
@@ -809,4 +1149,4 @@ UIS.InputBegan:Connect(function(i, gpe)
     end
 end)
 
-print("[by mokek] Rob Rush v5.0 loaded")
+print("[by mokek] Rob Rush v7.0 loaded")
