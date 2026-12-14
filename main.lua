@@ -1,4 +1,4 @@
---[[ by mokek | Rob Rush | Delta Android | v12.0 ]]
+--[[ by mokek | Rob Rush | v14.0 | Skeleton & Arrows ]]
 local Players=game:GetService("Players")
 local RunService=game:GetService("RunService")
 local UIS=game:GetService("UserInputService")
@@ -9,15 +9,12 @@ local CORRECT_KEY="1234%"
 local unlocked=false
 local Lang="RU"
 
-local silentTargetPos=nil
-local lastAimTarget=nil
-
 local Config={
-    Aimbot=false,LockAim=true,SilentAim=false,WallCheck=false,TeamCheck=false,ShowFOV=true,
+    Aimbot=false,LockAim=true,WallCheck=false,TeamCheck=false,ShowFOV=true,
     FOV=250,Smoothness=0.5,TargetPart="Head",MaxDistance=400,
-    NoRecoil=false,NoSpread=false,
-    ESP=false,ShowBox=true,ShowName=true,ShowDist=true,ShowHealth=true,
-    NoGrass=false,NoLeaves=false,NoEffects=false,NoParticles=false,NoShadows=false,NoDecals=false,
+    NoRecoil=false,
+    ESP=false,ShowBox=true,ShowName=true,ShowDist=true,ShowHealth=true,ShowSkeleton=false,ShowArrows=false,
+    NoGrass=false,NoLeaves=false,NoEffects=false,NoParticles=false,NoShadows=false,
     MenuSize=1.0,MenuTransparency=0,
 }
 
@@ -25,26 +22,24 @@ local T={
     RU={
         keyTitle="BY MOKEK",keySub="Введите ключ",keyPh="Ключ...",enter="ВОЙТИ",wrong="Неверный ключ!",
         aimTab="АИМ",espTab="ЕСП",wpnTab="ОРУЖИЕ",optTab="ОПТ",setTab="НАСТР",
-        aimbot="Аимбот",lockAim="Жёсткий лок",silentAim="Магические пули",
-        wallCheck="Сквозь стены",teamCheck="Проверка команды",showFOV="FOV круг",
-        fov="FOV",smooth="Плавность",target="Часть тела",
-        noRecoil="Нет отдачи",noSpread="Нет разброса",
+        aimbot="Аимбот",lockAim="Жёсткий лок",wallCheck="Сквозь стены",teamCheck="Проверка команды",showFOV="FOV круг",
+        fov="FOV",smooth="Плавность",target="Часть тела",noRecoil="Нет отдачи",
         playerESP="ЕСП игроков",showBox="Рамка",showName="Имя",showDist="Дистанция",showHealth="Здоровье",
+        showSkeleton="Скелет",showArrows="Стрелки",
         noGrass="Убрать траву",noLeaves="Листья/кусты",noEffects="Эффекты",
-        noParticles="Частицы",noShadows="Тени",noDecals="Детали",
-        menuSize="Размер меню",menuTransp="Прозрачность",language="Язык",maxDistance="Дальность",
+        noParticles="Частицы",noShadows="Тени",
+        menuSize="Размер меню",menuTransp="Прозрачность",language="Язык",maxDistance="Дальность (м)",
         saveCfg="Сохранить",loadCfg="Загрузить",resetCfg="Сброс",
     },
     EN={
         keyTitle="BY MOKEK",keySub="Enter key",keyPh="Key...",enter="ENTER",wrong="Wrong key!",
         aimTab="AIM",espTab="ESP",wpnTab="WEAPON",optTab="OPT",setTab="SETTINGS",
-        aimbot="Aimbot",lockAim="Hard Lock",silentAim="Silent Aim",
-        wallCheck="Through Walls",teamCheck="Team Check",showFOV="FOV Circle",
-        fov="FOV",smooth="Smoothness",target="Target",
-        noRecoil="No Recoil",noSpread="No Spread",
+        aimbot="Aimbot",lockAim="Hard Lock",wallCheck="Through Walls",teamCheck="Team Check",showFOV="FOV Circle",
+        fov="FOV",smooth="Smoothness",target="Target",noRecoil="No Recoil",
         playerESP="Player ESP",showBox="Box",showName="Name",showDist="Distance",showHealth="Health",
+        showSkeleton="Skeleton",showArrows="Arrows",
         noGrass="No Grass",noLeaves="Leaves",noEffects="No Effects",
-        noParticles="No Particles",noShadows="No Shadows",noDecals="No Decals",
+        noParticles="No Particles",noShadows="No Shadows",
         menuSize="Menu Size",menuTransp="Transparency",language="Language",maxDistance="Max Dist",
         saveCfg="Save",loadCfg="Load",resetCfg="Reset",
     },
@@ -166,36 +161,16 @@ local function getAimTarget()
     end
     return best
 end
-local function getSilentTarget()
-    local best,bestDist=nil,math.huge
-    for _,t in ipairs(getTargets()) do
-        local part=t.character:FindFirstChild(Config.TargetPart) or t.head or t.root
-        if part then
-            local d=(part.Position-Camera.CFrame.Position).Magnitude
-            if d<bestDist then bestDist=d best={part=part,target=t} end
-        end
-    end
-    return best
-end
 
--- Хуки
-local hooksInstalled=false
+-- Хук только на отдачу
 local lastShotTime=0
+UIS.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then lastShotTime=os.clock() end end)
+local hooksInstalled=false
 local function installHooks()
     if hooksInstalled or not hookmetamethod then return end
     hooksInstalled=true
     pcall(function()
-        local mouse=LP:GetMouse() local preShotCF=Camera.CFrame
-        local oldIndex
-        oldIndex=hookmetamethod(game,"__index",function(self,key)
-            if not checkcaller() and unlocked and Config.SilentAim and silentTargetPos then
-                if self==mouse then
-                    if key=="Hit" then return CFrame.new(silentTargetPos) end
-                    if key=="Target" then return lastAimTarget and lastAimTarget.part end
-                end
-            end
-            return oldIndex(self,key)
-        end)
+        local preShotCF=Camera.CFrame
         local oldNewIndex
         oldNewIndex=hookmetamethod(game,"__newindex",function(self,key,value)
             if not checkcaller() and self==Camera and key=="CFrame" and typeof(value)=="CFrame" then
@@ -207,46 +182,49 @@ local function installHooks()
             return oldNewIndex(self,key,value)
         end)
     end)
-    pcall(function()
-        local oldNamecall
-        oldNamecall=hookmetamethod(game,"__namecall",function(self,...)
-            if checkcaller() then return oldNamecall(self,...) end
-            local method getnamecallmethod and pcall(function() method=getnamecallmethod() end)
-            if unlocked and Config.SilentAim and silentTargetPos then
-                if (method=="ScreenPointToRay" or method=="ViewportPointToRay") and self==Camera then
-                    return Ray.new(Camera.CFrame.Position, (silentTargetPos-Camera.CFrame.Position).Unit)
-                end
-                if method=="Raycast" and self==workspace then
-                    local origin, direction, params = ...
-                    return oldNamecall(self, origin, (silentTargetPos - origin).Unit * direction.Magnitude, params)
-                end
-                if method=="FireServer" or method=="InvokeServer" then
-                    local args={...} local modified=false
-                    for i,arg in ipairs(args) do
-                        if typeof(arg)=="CFrame" then args[i]=CFrame.new(silentTargetPos) modified=true
-                        elseif typeof(arg)=="Vector3" then args[i]=silentTargetPos modified=true end
-                    end
-                    if modified then return oldNamecall(self,table.unpack(args)) end
-                end
-            end
-            if method=="Raycast" and self==workspace and unlocked and Config.NoSpread then
-                local targetPos = silentTargetPos or (lastAimTarget and lastAimTarget.part and lastAimTarget.part.Position)
-                if targetPos then
-                    local origin, direction, params = ...
-                    return oldNamecall(self, origin, (targetPos - origin).Unit * direction.Magnitude, params)
-                end
-            end
-            return oldNamecall(self,...)
-        end)
-    end)
 end
 
 -- ESP
 local fovCircle=nil
 if hasDrawing then fovCircle=Drawing.new("Circle") fovCircle.Thickness=1.2 fovCircle.NumSides=48 fovCircle.Transparency=0.6 fovCircle.Color=Color3.fromRGB(200,20,45) fovCircle.Filled=false fovCircle.Visible=false end
-local espData={}
+local espData={} local arrowData={}
+
+local function clearESPFor(char)
+    local d=espData[char]
+    if d then for _,o in pairs(d) do safeRemove(o) end espData[char]=nil end
+end
+local function clearArrows()
+    for char,a in pairs(arrowData) do for _,o in pairs(a) do safeRemove(o) end arrowData[char]=nil end
+end
+
+local SKEL_R15={
+    {"Head","UpperTorso"},{"UpperTorso","LowerTorso"},{"LowerTorso","HumanoidRootPart"},
+    {"UpperTorso","LeftUpperArm"},{"LeftUpperArm","LeftLowerArm"},{"LeftLowerArm","LeftHand"},
+    {"UpperTorso","RightUpperArm"},{"RightUpperArm","RightLowerArm"},{"RightLowerArm","RightHand"},
+    {"LowerTorso","LeftUpperLeg"},{"LeftUpperLeg","LeftLowerLeg"},{"LeftLowerLeg","LeftFoot"},
+    {"LowerTorso","RightUpperLeg"},{"RightUpperLeg","RightLowerLeg"},{"RightLowerLeg","RightFoot"},
+}
+local SKEL_R6={
+    {"Head","Torso"},{"Torso","HumanoidRootPart"},
+    {"Torso","Left Arm"},{"Torso","Right Arm"},
+    {"Torso","Left Leg"},{"Torso","Right Leg"},
+}
+
+local function createSkel(char)
+    local lines={}
+    local skel=char:FindFirstChild("UpperTorso") and SKEL_R15 or SKEL_R6
+    for i=1,#skel do
+        local l=Drawing.new("Line")
+        l.Thickness=1.5 l.Color=Color3.fromRGB(255,60,80) l.Transparency=1 l.Visible=false
+        table.insert(lines,{line=l,parts=skel[i]})
+    end
+    return lines
+end
+
 local function updateESP()
-    if not (Config.ESP and hasDrawing) then return end
+    if not (Config.ESP and hasDrawing) then
+        for char in pairs(espData) do clearESPFor(char) end return
+    end
     local seen={}
     for _,t in ipairs(getTargets()) do
         local char=t.character seen[char]=true
@@ -255,16 +233,20 @@ local function updateESP()
             local bot,o2=Camera:WorldToViewportPoint(t.root.Position-Vector3.new(0,3,0))
             if o1 and o2 then
                 local h=math.abs(bot.Y-top.Y) local w=h*0.55 local x=top.X-w/2 local y=top.Y
-                if not espData[char] then
-                    espData[char]={box=Drawing.new("Square"),name=Drawing.new("Text"),hpBg=Drawing.new("Square"),hpFill=Drawing.new("Square")}
-                    espData[char].box.Thickness=1.5 espData[char].box.Color=Color3.fromRGB(200,20,45) espData[char].box.Filled=false
-                    espData[char].name.Size=12 espData[char].name.Center=true espData[char].name.Outline=true espData[char].name.Color=Color3.new(1,1,1)
-                    espData[char].hpBg.Color=Color3.fromRGB(20,20,20) espData[char].hpBg.Filled=true
-                    espData[char].hpFill.Filled=true
-                end
+                
                 local d=espData[char]
+                if not d then
+                    d={box=Drawing.new("Square"),name=Drawing.new("Text"),hpBg=Drawing.new("Square"),hpFill=Drawing.new("Square"),skeleton=createSkel(char)}
+                    d.box.Thickness=1.5 d.box.Color=Color3.fromRGB(200,20,45) d.box.Filled=false
+                    d.name.Size=12 d.name.Center=true d.name.Outline=true d.name.Color=Color3.new(1,1,1)
+                    d.hpBg.Color=Color3.fromRGB(20,20,20) d.hpBg.Filled=true
+                    d.hpFill.Filled=true
+                    espData[char]=d
+                end
+                
                 d.box.Visible=Config.ShowBox if Config.ShowBox then d.box.Size=Vector2.new(w,h) d.box.Position=Vector2.new(x,y) end
                 d.name.Visible=Config.ShowName if Config.ShowName then d.name.Text=t.name d.name.Position=Vector2.new(top.X,y-15) end
+                
                 d.hpBg.Visible=Config.ShowHealth d.hpFill.Visible=Config.ShowHealth
                 if Config.ShowHealth then
                     local hp=math.clamp(t.humanoid.Health/t.humanoid.MaxHealth,0,1)
@@ -272,10 +254,53 @@ local function updateESP()
                     d.hpFill.Size=Vector2.new(3,h*hp) d.hpFill.Position=Vector2.new(x-5,y+h*(1-hp))
                     d.hpFill.Color=Color3.fromRGB(math.floor(255*(1-hp)),math.floor(255*hp),60)
                 end
+                
+                for _,sk in ipairs(d.skeleton) do
+                    local p1=char:FindFirstChild(sk.parts[1]) local p2=char:FindFirstChild(sk.parts[2])
+                    if Config.ShowSkeleton and p1 and p2 then
+                        local s1,so1=Camera:WorldToViewportPoint(p1.Position)
+                        local s2,so2=Camera:WorldToViewportPoint(p2.Position)
+                        if so1 and so2 then
+                            sk.line.Visible=true sk.line.From=Vector2.new(s1.X,s1.Y) sk.line.To=Vector2.new(s2.X,s2.Y)
+                        else sk.line.Visible=false end
+                    else sk.line.Visible=false end
+                end
+            else
+                clearESPFor(char)
             end
         end
     end
-    for char,d in pairs(espData) do if not seen[char] then for _,o in pairs(d) do safeRemove(o) end espData[char]=nil end end
+    for char in pairs(espData) do if not seen[char] then clearESPFor(char) end end
+end
+
+local function updateArrows()
+    if not (Config.ESP and Config.ShowArrows and hasDrawing) then
+        clearArrows() return
+    end
+    local vs=Camera.ViewportSize local center=vs/2 local alive={}
+    for _,t in ipairs(getTargets()) do
+        local char=t.character local root=t.root
+        if root then
+            alive[char]=true
+            local pos,on=Camera:WorldToViewportPoint(root.Position)
+            local a=arrowData[char]
+            if not a then
+                a={tri=Drawing.new("Triangle")} a.tri.Filled=true a.tri.Color=Color3.fromRGB(255,60,80) arrowData[char]=a
+            end
+            if not on then
+                local dir=Vector2.new(pos.X,pos.Y)-center
+                if dir.Magnitude>0 then dir=dir.Unit else dir=Vector2.new(1,0) end
+                local margin=40 local maxX=vs.X/2-margin local maxY=vs.Y/2-margin
+                local sc=math.min(maxX/math.max(math.abs(dir.X),0.001),maxY/math.max(math.abs(dir.Y),0.001))
+                local ap=center+dir*sc local perp=Vector2.new(-dir.Y,dir.X)
+                a.tri.Visible=true
+                a.tri.PointA=ap+dir*14
+                a.tri.PointB=ap-dir*2+perp*9
+                a.tri.PointC=ap-dir*2-perp*9
+            else a.tri.Visible=false end
+        end
+    end
+    for char in pairs(arrowData) do if not alive[char] then for _,o in pairs(arrowData[char]) do safeRemove(o) end arrowData[char]=nil end end
 end
 
 -- Оптимизация
@@ -285,6 +310,13 @@ local function applyParticles(on)
     pcall(function()
         for _,obj in ipairs(workspace:GetDescendants()) do
             if obj:IsA("ParticleEmitter") or obj:IsA("Smoke") or obj:IsA("Fire") or obj:IsA("Sparkles") or obj:IsA("Beam") or obj:IsA("Trail") then obj.Enabled = not on end
+        end
+    end)
+end
+local function applyEffects(on)
+    pcall(function()
+        for _,v in ipairs(Lighting:GetChildren()) do
+            if v:IsA("PostEffect") or v:IsA("Sky") or v:IsA("Atmosphere") or v:IsA("Clouds") then v.Enabled = not on end
         end
     end)
 end
@@ -300,43 +332,101 @@ local function applyLeaves(on)
 end
 
 -- Меню
-local Main, uiscale
+local Main
 local function buildMenu()
     if Main then Main:Destroy() end
     Main=Instance.new("Frame") Main.Size=UDim2.fromOffset(300,420) Main.Position=UDim2.new(0.5,-150,0.5,-210)
     Main.BackgroundColor3=Color3.fromRGB(12,10,18) Main.Active=true Main.ClipsDescendants=true Main.Visible=false Main.Parent=GUI corner(Main,12)
     local Header=Instance.new("Frame") Header.Size=UDim2.new(1,0,0,52) Header.BackgroundColor3=Color3.fromRGB(200,20,45) Header.Parent=Main corner(Header,12)
-    label(Header,"BY MOKEK",UDim2.fromOffset(14,6),UDim2.new(1,-70,0,22),Enum.Font.GothamBold,Color3.new(1,1,1),Enum.TextXAlignment.Left,17)
+    label(Header,"BY MOKEK | V14 SKELETON",UDim2.fromOffset(14,6),UDim2.new(1,-70,0,22),Enum.Font.GothamBold,Color3.new(1,1,1),Enum.TextXAlignment.Left,15)
     local closeBtn=Instance.new("TextButton") closeBtn.Size=UDim2.fromOffset(26,26) closeBtn.Position=UDim2.new(1,-34,0,13)
     closeBtn.BackgroundColor3=Color3.fromRGB(0,0,0) closeBtn.BackgroundTransparency=0.5 closeBtn.Text="X" closeBtn.TextColor3=Color3.new(1,1,1) closeBtn.Parent=Header corner(closeBtn,6)
     closeBtn.Activated:Connect(function() Main.Visible=false MenuBtn.Visible=true end)
     
     local TabBar=Instance.new("Frame") TabBar.Size=UDim2.new(1,-20,0,32) TabBar.Position=UDim2.fromOffset(10,60) TabBar.BackgroundColor3=Color3.fromRGB(20,17,28) TabBar.Parent=Main corner(TabBar,8)
-    local pages={} local function makePage()
-        local p=Instance.new("ScrollingFrame") p.Size=UDim2.new(1,-20,1,-110) p.Position=UDim2.fromOffset(10,100) p.BackgroundTransparency=1 p.CanvasSize=UDim2.new(0,0,0,0) p.Visible=false p.Parent=Main
+    local tbl=Instance.new("UIListLayout",TabBar) tbl.FillDirection=Enum.FillDirection.Horizontal tbl.Padding=UDim.new(0,2) tbl.HorizontalAlignment=Enum.HorizontalAlignment.Center tbl.VerticalAlignment=Enum.VerticalAlignment.Center
+    
+    local pages={} local tabs={}
+    local function makePage()
+        local p=Instance.new("ScrollingFrame") p.Size=UDim2.new(1,-20,1,-110) p.Position=UDim2.fromOffset(10,100) p.BackgroundTransparency=1 p.BorderSizePixel=0 p.CanvasSize=UDim2.new(0,0,0,0) p.Visible=false p.Parent=Main
         local l=Instance.new("UIListLayout",p) l.Padding=UDim.new(0,6) l:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function() p.CanvasSize=UDim2.new(0,0,0,l.AbsoluteContentSize.Y+12) end) return p
     end
-    pages.AIM=makePage() pages.ESP=makePage() pages.OPT=makePage()
-    local function selectTab(id) for pid,page in pairs(pages) do page.Visible=(pid==id) end end
-    local b=Instance.new("TextButton") b.Size=UDim2.new(1,0,0,30) b.Text="ВКЛАДКИ" b.Parent=TabBar
-    b.Activated:Connect(function() selectTab("AIM") end) selectTab("AIM")
+    pages.AIM=makePage() pages.ESP=makePage() pages.WPN=makePage() pages.OPT=makePage() pages.SET=makePage()
+    local function selectTab(id)
+        for tid,btn in pairs(tabs) do btn.BackgroundColor3=(tid==id) and Color3.fromRGB(200,20,45) or Color3.fromRGB(20,17,28) end
+        for pid,page in pairs(pages) do page.Visible=(pid==id) end
+    end
+    for _,tab in ipairs({{id="AIM",txt=L("aimTab")},{id="ESP",txt=L("espTab")},{id="WPN",txt=L("wpnTab")},{id="OPT",txt=L("optTab")},{id="SET",txt=L("setTab")}}) do
+        local b=Instance.new("TextButton") b.Size=UDim2.new(0.2,-2,1,-6) b.BackgroundColor3=Color3.fromRGB(20,17,28) b.Text=tab.txt b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.GothamBold b.TextSize=9 b.Parent=TabBar corner(b,6)
+        tabs[tab.id]=b b.Activated:Connect(function() selectTab(tab.id) end)
+    end
+    selectTab("AIM")
     
     local function addToggle(parent,text,key,onChange)
         local row=Instance.new("Frame") row.Size=UDim2.new(1,-4,0,40) row.BackgroundColor3=Color3.fromRGB(20,17,28) row.Parent=parent corner(row,8)
         label(row,text,UDim2.fromOffset(12,0),UDim2.new(1,-70,1,0),Enum.Font.Gotham,Color3.new(1,1,1),Enum.TextXAlignment.Left,12)
+        local track=Instance.new("Frame") track.Size=UDim2.fromOffset(38,20) track.Position=UDim2.new(1,-50,0.5,-10) track.BackgroundColor3=Color3.fromRGB(45,40,55) track.Parent=row corner(track,10)
+        local knob=Instance.new("Frame") knob.Size=UDim2.fromOffset(16,16) knob.Position=UDim2.fromOffset(2,2) knob.BackgroundColor3=Color3.new(1,1,1) knob.Parent=track corner(knob,8)
         local btn=Instance.new("TextButton") btn.Size=UDim2.fromScale(1,1) btn.BackgroundTransparency=1 btn.Text="" btn.Parent=row
-        local function refresh() btn.Text="" if Config[key] then row.BackgroundColor3=Color3.fromRGB(200,20,45) else row.BackgroundColor3=Color3.fromRGB(20,17,28) end end
+        local function refresh() local on=Config[key] track.BackgroundColor3=on and Color3.fromRGB(200,20,45) or Color3.fromRGB(45,40,55) knob.Position=on and UDim2.fromOffset(20,2) or UDim2.fromOffset(2,2) end
         refresh() btn.Activated:Connect(function() Config[key]=not Config[key] refresh() if onChange then onChange(Config[key]) end end)
     end
+    local function addSlider(parent,text,key,min,max,step,fmt)
+        local row=Instance.new("Frame") row.Size=UDim2.new(1,-4,0,56) row.BackgroundColor3=Color3.fromRGB(20,17,28) row.Parent=parent corner(row,8)
+        label(row,text,UDim2.fromOffset(12,5),UDim2.new(1,-90,0,18),Enum.Font.Gotham,Color3.new(1,1,1),Enum.TextXAlignment.Left,12)
+        local valLbl=label(row,fmt and fmt(Config[key]) or tostring(Config[key]),UDim2.new(1,-90,0,18),UDim2.fromOffset(76,5),Enum.Font.GothamBold,Color3.fromRGB(230,60,100),Enum.TextXAlignment.Right,12)
+        local bar=Instance.new("Frame") bar.Size=UDim2.new(1,-24,0,5) bar.Position=UDim2.new(0,12,1,-16) bar.BackgroundColor3=Color3.fromRGB(45,40,55) bar.Parent=row corner(bar,3)
+        local fill=Instance.new("Frame") fill.Size=UDim2.new((Config[key]-min)/(max-min),0,1,0) fill.BackgroundColor3=Color3.fromRGB(200,20,45) fill.Parent=bar corner(fill,3)
+        local hit=Instance.new("TextButton") hit.Size=UDim2.new(1,0,0,24) hit.Position=UDim2.new(0,0,0.5,-12) hit.BackgroundTransparency=1 hit.Text="" hit.Parent=bar
+        local function setFromX(x)
+            local ratio=math.clamp((x-bar.AbsolutePosition.X)/math.max(bar.AbsoluteSize.X,1),0,1) local v=min+(max-min)*ratio
+            if step>0 then v=math.floor(v/step+0.5)*step end
+            Config[key]=v fill.Size=UDim2.new(ratio,0,1,0) valLbl.Text=fmt and fmt(v) or tostring(v)
+            if key=="MenuSize" and Main then Main.Size=UDim2.new(0,300*v,0,420*v) end
+            if key=="MenuTransparency" and Main then Main.BackgroundTransparency=v end
+        end
+        local dragging=false
+        hit.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dragging=true setFromX(i.Position.X) end end)
+        UIS.InputChanged:Connect(function(i) if dragging and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then setFromX(i.Position.X) end end)
+        UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then dragging=false end end)
+    end
+    local function addButton(parent,text,cb)
+        local b=Instance.new("TextButton") b.Size=UDim2.new(1,-4,0,38) b.BackgroundColor3=Color3.fromRGB(30,25,40) b.Text=text b.TextColor3=Color3.new(1,1,1) b.Font=Enum.Font.Gotham b.TextSize=12 b.Parent=parent corner(b,8)
+        b.Activated:Connect(function() cb(b) end) return b
+    end
+
     addToggle(pages.AIM,L("aimbot"),"Aimbot")
     addToggle(pages.AIM,L("lockAim"),"LockAim")
-    addToggle(pages.AIM,L("silentAim"),"SilentAim")
+    addToggle(pages.AIM,L("wallCheck"),"WallCheck")
+    addToggle(pages.AIM,L("teamCheck"),"TeamCheck")
+    addToggle(pages.AIM,L("showFOV"),"ShowFOV")
+    addSlider(pages.AIM,L("fov"),"FOV",30,400,5)
+    addSlider(pages.AIM,L("smooth"),"Smoothness",0.05,0.6,0.01,function(v) return string.format("%.2f",v) end)
+    addButton(pages.AIM,L("target")..": "..Config.TargetPart,function(b)
+        local opts={"Head","HumanoidRootPart","UpperTorso","Torso"} local i=1
+        for j,k in ipairs(opts) do if k==Config.TargetPart then i=j break end end
+        i=i%#opts+1 Config.TargetPart=opts[i] b.Text=L("target")..": "..Config.TargetPart
+    end)
+    
     addToggle(pages.ESP,L("playerESP"),"ESP")
     addToggle(pages.ESP,L("showBox"),"ShowBox")
+    addToggle(pages.ESP,L("showName"),"ShowName")
+    addToggle(pages.ESP,L("showDist"),"ShowDist")
+    addToggle(pages.ESP,L("showHealth"),"ShowHealth")
+    addToggle(pages.ESP,L("showSkeleton"),"ShowSkeleton")
+    addToggle(pages.ESP,L("showArrows"),"ShowArrows")
+    
+    addToggle(pages.WPN,L("noRecoil"),"NoRecoil")
     addToggle(pages.OPT,L("noGrass"),"NoGrass",applyGrass)
     addToggle(pages.OPT,L("noShadows"),"NoShadows",applyShadows)
+    addToggle(pages.OPT,L("noEffects"),"NoEffects",applyEffects)
     addToggle(pages.OPT,L("noParticles"),"NoParticles",applyParticles)
     addToggle(pages.OPT,L("noLeaves"),"NoLeaves",applyLeaves)
+    addSlider(pages.SET,L("maxDistance"),"MaxDistance",50,1000,25)
+    addSlider(pages.SET,L("menuSize"),"MenuSize",0.6,1.4,0.05,function(v) return string.format("%.2f",v) end)
+    addButton(pages.SET,L("language")..": "..Lang,function()
+        Lang=(Lang=="RU") and "EN" or "RU" buildMenu() Main.Visible=true MenuBtn.Visible=false
+    end)
     makeDraggable(Main,Header)
 end
 
@@ -351,24 +441,31 @@ local function tryUnlock()
 end
 keyBtn.Activated:Connect(tryUnlock) keyBox.FocusLost:Connect(function(e) if e then tryUnlock() end end)
 
-UIS.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then lastShotTime=os.clock() end end)
-
 -- Главный цикл
+local lastTarget=nil
 RunService.RenderStepped:Connect(function()
     if not unlocked then return end
-    if Config.SilentAim then
-        local st = getSilentTarget()
-        silentTargetPos = st and st.part.Position or nil
-    else
-        silentTargetPos = nil
+    
+    if fovCircle then
+        fovCircle.Visible=Config.Aimbot and Config.ShowFOV
+        if fovCircle.Visible then fovCircle.Position=Camera.ViewportSize/2 fovCircle.Radius=Config.FOV end
     end
-    if Config.ESP then updateESP() end
+    
+    if Config.ESP then
+        updateESP()
+        updateArrows()
+    else
+        clearArrows()
+    end
+    
     if Config.Aimbot then
-        local target = getAimTarget()
-        if target and target.part then
-            local goal=CFrame.new(Camera.CFrame.Position,target.part.Position)
+        local keep = lastTarget and lastTarget.part and lastTarget.part.Parent and lastTarget.target.humanoid.Health > 0
+        if not keep then lastTarget = getAimTarget() end
+        if lastTarget and lastTarget.part then
+            local goal=CFrame.new(Camera.CFrame.Position,lastTarget.part.Position)
             if Config.LockAim then Camera.CFrame=goal else Camera.CFrame=Camera.CFrame:Lerp(goal,math.clamp(Config.Smoothness,0.01,1)) end
         end
+    else
+        lastTarget = nil
     end
 end)
-print("Скрипт загружен!")
